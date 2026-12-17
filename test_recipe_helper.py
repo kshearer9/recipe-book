@@ -1,0 +1,79 @@
+import pytest
+
+from recipe_helper import Recipe, count_matches, ingredient_pattern, load_recipes
+
+
+@pytest.fixture(scope="module")
+def recipes():
+	return load_recipes()
+
+
+def make_recipe(tmp_path, text):
+	path = tmp_path / "recipe.txt"
+	path.write_text(text, encoding="utf-8")
+	return Recipe(path)
+
+
+# --- Reading recipe files ---
+
+def test_all_recipe_files_load(recipes):
+	assert len(recipes) > 0
+	for recipe in recipes:
+		assert recipe.name
+		assert recipe.categories, recipe.name
+		assert recipe.serving_size, recipe.name
+		assert recipe.ingredients, recipe.name
+		assert recipe.directions, recipe.name
+
+
+def test_sub_headings_kept_for_display_but_not_ingredients(tmp_path):
+	recipe = make_recipe(tmp_path, "Test Pasta\n\nCategories: Italian, Pasta\nServing size: 2\n\n"
+		"Ingredients\n200g pasta\n\nSauce:\n1 onion\n\n\nDirections\n1. Cook it.\n")
+	assert recipe.name == "Test Pasta"
+	assert recipe.categories == ["Italian", "Pasta"]
+	assert recipe.serving_size == 2
+	assert recipe.ingredients == ["200g pasta", "1 onion"]
+	assert "Sauce:" in recipe.ingredient_lines
+	assert recipe.directions == "1. Cook it."
+
+
+def test_missing_details_use_defaults(tmp_path):
+	recipe = make_recipe(tmp_path, "Plain Toast\n\nIngredients\n1 slice bread\n\nDirections\n1. Toast it.\n")
+	assert recipe.categories == []
+	assert recipe.serving_size is None
+	assert recipe.ingredients == ["1 slice bread"]
+
+
+# --- Ingredient matching ---
+
+@pytest.mark.parametrize("user_ingredient, line", [
+	("pea", "100 g Sugar Snap Peas"),
+	("peas", "100 g Sugar Snap Peas"),
+	("egg", "2 Eggs"),
+	("eggs", "1 egg yolk"),
+	("tomato", "2 tomatoes"),
+	("tomatoes", "1 tomato"),
+	("chilli", "2 green chillies, finely chopped"),
+	("olive oil", "1 tbsp extra virgin olive oil"),
+	("ONION", "1 brown onion"),
+])
+def test_ingredient_matches(user_ingredient, line):
+	assert ingredient_pattern(user_ingredient).search(line)
+
+
+@pytest.mark.parametrize("user_ingredient, line", [
+	("pea", "10 g Salted Peanuts"),
+	("pea", "100g pearl barley"),
+	("egg", "1 aubergine (eggplant)"),
+	("oil", "Boil the kettle"),
+])
+def test_ingredient_does_not_match_part_of_a_word(user_ingredient, line):
+	assert not ingredient_pattern(user_ingredient).search(line)
+
+
+def test_each_user_ingredient_counted_once(tmp_path):
+	recipe = make_recipe(tmp_path, "Onion Soup\n\nIngredients\n1 brown onion\n2 spring onions\n1 garlic clove\n\n"
+		"Directions\n1. Cook.\n")
+	assert count_matches(recipe, ["onion"]) == 1
+	assert count_matches(recipe, ["onion", "garlic", "carrot"]) == 2
+	assert count_matches(recipe, []) == 0

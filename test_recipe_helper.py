@@ -1,6 +1,10 @@
 import pytest
 
-from recipe_helper import Recipe, count_matches, ingredient_pattern, load_recipes
+from recipe_helper import (
+    Recipe, count_matches, ingredient_pattern, load_recipes,
+    parse_serving_size
+)
+
 
 
 @pytest.fixture(scope="module")
@@ -43,6 +47,18 @@ def test_missing_details_use_defaults(tmp_path):
 	assert recipe.serving_size is None
 	assert recipe.ingredients == ["1 slice bread"]
 
+
+@pytest.mark.parametrize("text, expected", [
+	("2", 2),
+	("4 people", 4),
+	("2-4", 3),
+	("2-3", 2),
+	("Serves 4", 4),
+	("", None),
+])
+
+def test_parse_serving_size(text, expected):
+	assert parse_serving_size(text) == expected
 
 # --- Ingredient matching ---
 

@@ -10,6 +10,17 @@ import pyfiglet
 RECIPE_DIRS = [Path(__file__).parent / "recipes", Path(__file__).parent / "my-recipes"]
 DIVIDER = "------------------------------------------------------------"
 
+def parse_serving_size(text):
+	"""Returns the number of servings, using the middle of a range, or None if there isn't a number."""
+	serving_range = re.search(r"(\d+)\s*[-–]\s*(\d+)", text)
+	if serving_range:
+		low = int(serving_range.group(1))
+		high = int(serving_range.group(2))
+		return int((low + high) / 2)
+	result = re.search(r"\d+", text)
+	if result:
+		return int(result.group())
+	return None
 
 class Recipe:
 	"""Reads a recipe text file and stores its name, details, ingredients and directions."""
@@ -32,7 +43,7 @@ class Recipe:
 			if stripped.startswith("Categories:"):
 				self.categories = [c.strip() for c in stripped.removeprefix("Categories:").split(",") if c.strip()]
 			elif stripped.startswith("Serving size:"):
-				self.serving_size = int(stripped.removeprefix("Serving size:"))
+				self.serving_size = parse_serving_size(stripped.removeprefix("Serving size:"))
 			elif stripped == "Ingredients":
 				section = "ingredients"
 			elif stripped == "Directions":

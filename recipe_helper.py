@@ -5,10 +5,13 @@ import re
 from pathlib import Path
 
 import pyfiglet
+from nltk.stem import WordNetLemmatizer
 
 # Example recipes, plus an optional folder of your own that Git ignores
 RECIPE_DIRS = [Path(__file__).parent / "recipes", Path(__file__).parent / "my-recipes"]
 DIVIDER = "------------------------------------------------------------"
+LEMMATIZER = WordNetLemmatizer()
+
 
 def parse_serving_size(text):
 	"""Returns the number of servings, using the middle of a range, or None if there isn't a number."""
@@ -21,6 +24,7 @@ def parse_serving_size(text):
 	if result:
 		return int(result.group())
 	return None
+
 
 class Recipe:
 	"""Reads a recipe text file and stores its name, details, ingredients and directions."""
@@ -88,27 +92,22 @@ def offer_recipes(recipe_list):
 	return False
 
 
-def ingredient_pattern(user_ingredient):
-	"""Builds a regex that matches the ingredient as a whole word, singular or plural.
+def lemmatise(text):
+	"""Puts every word in its dictionary form, e.g. "2 Red Onions" becomes "2 red onion"."""
+	words = re.findall(r"\w+", text.lower())
+	return " ".join(LEMMATIZER.lemmatize(word) for word in words)
 
-	e.g. "pea" matches "Sugar Snap Peas" but not "Peanuts", and "tomatoes" matches "1 tomato".
-	"""
-	word = user_ingredient.strip().lower()
-	stems = {word}
-	if word.endswith("es"):
-		stems.add(word[:-2])
-	if word.endswith("s"):
-		stems.add(word[:-1])
-	options = "|".join(re.escape(stem) for stem in stems if stem)
-	return re.compile(rf"\b(?:{options})(?:e?s)?\b", re.IGNORECASE)
+
+def matches_ingredient(user_ingredient, line):
+	"""Whether a recipe line contains the ingredient as a whole word or phrase."""
+	return f" {lemmatise(user_ingredient)} " in f" {lemmatise(line)} "
 
 
 def count_matches(recipe, user_ingredients):
 	"""How many of the user's ingredients appear in the recipe (each counted once)."""
-	patterns = [ingredient_pattern(i) for i in user_ingredients]
 	return sum(
-		any(pattern.search(ingredient) for ingredient in recipe.ingredients)
-		for pattern in patterns
+		any(matches_ingredient(ingredient, line) for line in recipe.ingredients)
+		for ingredient in user_ingredients
 	)
 
 

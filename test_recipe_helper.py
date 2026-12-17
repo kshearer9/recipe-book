@@ -1,10 +1,9 @@
 import pytest
 
 from recipe_helper import (
-    Recipe, count_matches, ingredient_pattern, load_recipes,
+    Recipe, count_matches, matches_ingredient, load_recipes,
     parse_serving_size
 )
-
 
 
 @pytest.fixture(scope="module")
@@ -56,9 +55,9 @@ def test_missing_details_use_defaults(tmp_path):
 	("Serves 4", 4),
 	("", None),
 ])
-
 def test_parse_serving_size(text, expected):
 	assert parse_serving_size(text) == expected
+
 
 # --- Ingredient matching ---
 
@@ -72,9 +71,11 @@ def test_parse_serving_size(text, expected):
 	("chilli", "2 green chillies, finely chopped"),
 	("olive oil", "1 tbsp extra virgin olive oil"),
 	("ONION", "1 brown onion"),
+	("berry", "100g berries"),
+	("berries", "1 berry"),
 ])
 def test_ingredient_matches(user_ingredient, line):
-	assert ingredient_pattern(user_ingredient).search(line)
+	assert matches_ingredient(user_ingredient, line)
 
 
 @pytest.mark.parametrize("user_ingredient, line", [
@@ -84,7 +85,7 @@ def test_ingredient_matches(user_ingredient, line):
 	("oil", "Boil the kettle"),
 ])
 def test_ingredient_does_not_match_part_of_a_word(user_ingredient, line):
-	assert not ingredient_pattern(user_ingredient).search(line)
+	assert not matches_ingredient(user_ingredient, line)
 
 
 def test_each_user_ingredient_counted_once(tmp_path):

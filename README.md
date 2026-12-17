@@ -18,6 +18,7 @@ First time, from the project folder:
 python3 -m venv .venv
 source .venv/bin/activate
 python3 -m pip install -r requirements.txt
+python3 -m nltk.downloader wordnet
 ```
 
 Then (running `source .venv/bin/activate` again in each new terminal):

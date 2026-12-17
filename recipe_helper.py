@@ -2,6 +2,8 @@
 
 import random
 import re
+import unicodedata
+from fractions import Fraction
 from pathlib import Path
 
 import pyfiglet
@@ -14,7 +16,8 @@ RECIPE_DIRS = [Path(__file__).parent / "recipes", Path(__file__).parent / "my-re
 DIVIDER = "------------------------------------------------------------"
 LEMMATIZER = WordNetLemmatizer()
 UNITS = "g|kg|ml|l|litre|oz|lb|pound|tsp|teaspoon|tbsp|tablespoon|cup|tin|can|jar|bunch|handful|head|block|stick|punnet"
-NUMBER = r"[\d½¼¾⅓⅛./–-]+"
+FRACTIONS = "½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞"
+NUMBER = rf"[\d{FRACTIONS}./–-]+"
 INGREDIENT_PATTERN = re.compile(
 	rf"(?P<amount>{NUMBER}(?: {NUMBER})?)?\s*"
 	rf"(?P<unit>(?:{UNITS})(?:e?s)?\b)?\.?\s*"
@@ -109,6 +112,29 @@ def split_ingredient(line):
 	"""
 	result = INGREDIENT_PATTERN.prefixmatch(line)
 	return result.groupdict()
+
+
+def piece_to_number(text):
+	"""Turns one piece of an amount into a number, e.g. "½" or "1/2" becomes 0.5."""
+	fraction = text in FRACTIONS
+	if fraction:
+		return unicodedata.numeric(text)
+	else:
+		return float(Fraction(text))
+
+
+def parse_amount(amount):
+	"""Turns an amount into a number, using the middle of a range, or None if there isn't one."""
+	if not amount:
+		return None
+	amount = amount.rstrip(" –-")
+	sides = re.split(r"[–-]", amount)
+	if len(sides) > 1:
+		low, high = sides[0], sides[1]
+		mid_range = (parse_amount(low) + parse_amount(high)) / 2
+		return mid_range
+	pieces = re.findall(rf"[\d/.]+|[{FRACTIONS}]", amount)
+	return sum(piece_to_number(piece) for piece in pieces)
 
 
 def lemmatise(text):

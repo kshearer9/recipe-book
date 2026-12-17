@@ -2,7 +2,7 @@ import pytest
 
 from recipe_helper import (
     Recipe, count_matches, matches_ingredient, load_recipes,
-    parse_serving_size, RECIPE_DIRS, split_ingredient
+    parse_serving_size, RECIPE_DIRS, split_ingredient, parse_amount
 )
 
 
@@ -110,4 +110,21 @@ def test_each_user_ingredient_counted_once(tmp_path):
 ])
 def test_split_ingredient(line, amount, unit, name):
 	assert split_ingredient(line) == {"amount": amount, "unit": unit, "name": name}
+
+
+# --- Turning amounts into numbers ---
+
+@pytest.mark.parametrize("amount, expected", [
+	("200", 200),
+	("1.5", 1.5),
+	("1/2", 0.5),
+	("½", 0.5),
+	("2½", 2.5),
+	("2 1/2", 2.5),
+	("2-3", 2.5),
+	("200-", 200),
+	(None, None),
+])
+def test_parse_amount(amount, expected):
+	assert parse_amount(amount) == expected
 	

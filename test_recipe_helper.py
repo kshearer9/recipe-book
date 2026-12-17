@@ -2,13 +2,13 @@ import pytest
 
 from recipe_helper import (
     Recipe, count_matches, matches_ingredient, load_recipes,
-    parse_serving_size
+    parse_serving_size, RECIPE_DIRS
 )
 
 
 @pytest.fixture(scope="module")
 def recipes():
-	return load_recipes()
+	return load_recipes(RECIPE_DIRS[:1])
 
 
 def make_recipe(tmp_path, text):
@@ -54,6 +54,7 @@ def test_missing_details_use_defaults(tmp_path):
 	("2-3", 2),
 	("Serves 4", 4),
 	("", None),
+	("4 to 6 people", 5),
 ])
 def test_parse_serving_size(text, expected):
 	assert parse_serving_size(text) == expected

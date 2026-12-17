@@ -7,15 +7,25 @@ from pathlib import Path
 import pyfiglet
 from nltk.stem import WordNetLemmatizer
 
+from import_recipes import import_if_needed
+
 # Example recipes, plus an optional folder of your own that Git ignores
 RECIPE_DIRS = [Path(__file__).parent / "recipes", Path(__file__).parent / "my-recipes"]
 DIVIDER = "------------------------------------------------------------"
 LEMMATIZER = WordNetLemmatizer()
+UNITS = "g|kg|ml|l|litre|oz|lb|pound|tsp|teaspoon|tbsp|tablespoon|cup|tin|can|jar|bunch|handful|head|block|stick|punnet"
+NUMBER = r"[\d½¼¾⅓⅛./–-]+"
+INGREDIENT_PATTERN = re.compile(
+	rf"(?P<amount>{NUMBER}(?: {NUMBER})?)?\s*"
+	rf"(?P<unit>(?:{UNITS})(?:e?s)?\b)?\.?\s*"
+	r"(?P<name>.+)",
+	re.IGNORECASE,
+)
 
 
 def parse_serving_size(text):
 	"""Returns the number of servings, using the middle of a range, or None if there isn't a number."""
-	serving_range = re.search(r"(\d+)\s*[-–]\s*(\d+)", text)
+	serving_range = re.search(r"(\d+)\s*(?:[-–]|to)\s*(\d+)", text)
 	if serving_range:
 		low = int(serving_range.group(1))
 		high = int(serving_range.group(2))
@@ -188,6 +198,7 @@ def print_recipe(recipe):
 
 
 def main():
+	import_if_needed()
 	recipes = load_recipes()
 	methods = {
 		"ingredients": ingredient_method,

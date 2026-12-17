@@ -37,7 +37,15 @@ python3 -m pytest
 
 The `recipes/` folder has a few examples to try. To use your own, create a folder called `my-recipes/` and add a `.txt` file for each recipe. They are picked up automatically, and Git ignores the folder so they stay on your computer.
 
-The format matches exports from the Recipe Keeper iOS app, or you can write a file by hand:
+### From Recipe Keeper
+
+If you use the Recipe Keeper app, export your recipes as HTML and put `recipes.html` in a folder called `recipe-keeper-export/`. The next time you start the app, it makes a text file for each recipe in `my-recipes/`.
+
+When you export again, replace the old `recipes.html`. The app spots the newer export, adds any new recipes and updates any that have changed. You can also run the import on its own with `python3 import_recipes.py`.
+
+### By hand
+
+Use this format:
 
 ```
 Recipe Name

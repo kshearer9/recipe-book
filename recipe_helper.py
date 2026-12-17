@@ -102,6 +102,15 @@ def offer_recipes(recipe_list):
 	return False
 
 
+def split_ingredient(line):
+	"""
+	Takes a line from a recipe and gives back a dictionary with the amount, unit and name.
+	e.g. '200g pasta'	->	amount = '200', unit = 'g', name = 'pasta'
+	"""
+	result = INGREDIENT_PATTERN.prefixmatch(line)
+	return result.groupdict()
+
+
 def lemmatise(text):
 	"""Puts every word in its dictionary form, e.g. "2 Red Onions" becomes "2 red onion"."""
 	words = re.findall(r"\w+", text.lower())

@@ -10,7 +10,7 @@ When you choose a recipe, it prints the ingredients and directions.
 
 ## Running it
 
-Requires Python 3.9+.
+Requires Python 3.15+.
 
 First time, from the project folder:
 

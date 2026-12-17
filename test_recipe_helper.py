@@ -2,7 +2,7 @@ import pytest
 
 from recipe_helper import (
     Recipe, count_matches, matches_ingredient, load_recipes,
-    parse_serving_size, RECIPE_DIRS
+    parse_serving_size, RECIPE_DIRS, split_ingredient
 )
 
 
@@ -95,3 +95,19 @@ def test_each_user_ingredient_counted_once(tmp_path):
 	assert count_matches(recipe, ["onion"]) == 1
 	assert count_matches(recipe, ["onion", "garlic", "carrot"]) == 2
 	assert count_matches(recipe, []) == 0
+
+
+# --- Splitting ingredients ---
+
+@pytest.mark.parametrize("line, amount, unit, name", [
+	("200g pasta", "200", "g", "pasta"),
+	("100 g Sugar Snap Peas", "100", "g", "Sugar Snap Peas"),
+	("2 bunches broccolini", "2", "bunches", "broccolini"),
+	("2½ tbsp olive oil", "2½", "tbsp", "olive oil"),
+	("2 1/2 tablespoons tahini", "2 1/2", "tablespoons", "tahini"),
+	("1 green pepper", "1", None, "green pepper"),
+	("salt", None, None, "salt"),
+])
+def test_split_ingredient(line, amount, unit, name):
+	assert split_ingredient(line) == {"amount": amount, "unit": unit, "name": name}
+	
